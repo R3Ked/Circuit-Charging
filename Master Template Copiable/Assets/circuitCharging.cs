@@ -715,16 +715,87 @@ public class circuitCharging : MonoBehaviour
     }
 
 #pragma warning disable 414
-    private readonly string TwitchHelpMessage = @"Use !{0} to do something.";
+   private readonly string TwitchHelpMessage = @"Use !{0} left/middle/right to place the batteries in the respective resistors. Use {0} charge to send charge to the resistors. 
+   Use {0} submit [KEYWORD] to submit your answer (must be five letters.) Use {0} clear to clear previous answers.";
 #pragma warning restore 414
 
-    IEnumerator ProcessTwitchCommand(string Command)
-    {
-        yield return null;
-    }
 
-    IEnumerator TwitchHandleForcedSolve()
-    {
-        yield return null;
+   protected virtual  IEnumerator ProcessTwitchCommand(string Command){
+       if (Command.EqualsIgnoreCase("charge")){
+           yield return null;
+           StartCoroutine(ShowHint());
+           yield return new WaitForSeconds(0.1f);
+       }
+       if (Command.EqualsIgnoreCase("clear")){
+            yield return null;
+            for (int i = 4; i != -1; i--){
+            currentInput[i] = "";
+            inputDisplays[i].text = "";
+            Audio.PlaySoundAtTransform("back", speaker.transform);
+       }
+       }
+
+       string[] split = Command.ToUpperInvariant().Split(new[] { " " }, StringSplitOptions.RemoveEmptyEntries);
+       if (split[0].Equals("SUBMIT")){
+        if (split.Length != 2 || split[1].Length != 5){
+           yield break;
+        }
+        string password = split[1];
+       char[] new_password = password.ToCharArray();
+       for (int i = 0; i < new_password.Count(); i++){
+        currentInput[i] = new_password[i].ToString();
+        inputDisplays[i].text = new_password[i].ToString();
+        Audio.PlaySoundAtTransform("type", speaker.transform);
+       }
+       
+       if (currentInput[0] + currentInput[1] + currentInput[2] + currentInput[3] + currentInput[4] == chosenWord)
+                       {
+                           Module.HandlePass();
+                           Debug.LogFormat("[Circuit Charging #{0}] That is correct. Module solved.", ModuleId);
+                           ModuleSolved = true;
+                           Audio.PlaySoundAtTransform("solve", speaker.transform);
+                       }
+                       else
+                       {
+                           Module.HandleStrike();
+                           Debug.LogFormat("[Circuit Charging #{0}] That is wrong. Strike!", ModuleId);
+                       }
+       }
+       else if (split[0].Equals("LEFT") || split[0].Equals("MIDDLE") || split[0].Equals("RIGHT")){
+        for (int i = 0; i < split.Count(); i++){
+            if (split[i] == "LEFT"){
+            yield return null;
+            buttons[1].OnInteract();
+            yield return new WaitForSeconds(0.1f);
+       }
+       if (split[i] == "MIDDLE"){
+            yield return null;
+            buttons[2].OnInteract();
+            yield return new WaitForSeconds(0.1f);
+       }
+       if (split[i] == "RIGHT"){
+            yield return null;
+            buttons[3].OnInteract();
+            yield return new WaitForSeconds(0.1f);
+       }
+       else{yield break;}
+       }
     }
+   }
+
+   IEnumerator TwitchHandleForcedSolve()
+   {
+       yield return null;
+       char[] new_password = chosenWord.ToCharArray();
+       for (int i = 0; i < new_password.Count(); i++){
+       currentInput[i] = new_password[i].ToString();
+       inputDisplays[i].text = new_password[i].ToString();
+       Audio.PlaySoundAtTransform("type", speaker.transform);
+   }
+        Module.HandlePass();
+        Debug.LogFormat("[Circuit Charging #{0}] That is correct. Module solved.", ModuleId);
+        ModuleSolved = true;
+        Audio.PlaySoundAtTransform("solve", speaker.transform);
+   }
 }
+
